@@ -1,0 +1,401 @@
+{
+  "tender": {
+    "name": "Supply & Installation of Wayfinding Signage — Example Mall",
+    "owner": "Owner name (TO BE CONFIRMED)",
+    "ref": "RFP-0000",
+    "type": "RFP",
+    "submission_date": "2026-12-20",
+    "language": "Arabic + English",
+    "bidder": "Newtech",
+    "total_duration_days": 90,
+    "duration_start": "From site handover date (Contract clause 5.1 — VERIFIED)",
+    "source": "Example only — replace every row with values read from the actual documents"
+  },
+  "documents": [
+    {
+      "file": "01-Conditions-of-Contract.pdf",
+      "type": "General & particular conditions",
+      "pages": 42,
+      "legible": true,
+      "date": "2026-11-10",
+      "importance": "High",
+      "status": "Received",
+      "notes": "Annex C referenced (cl. 12.3) but not attached"
+    },
+    {
+      "file": "02-Technical-Specs.pdf",
+      "type": "Technical specification",
+      "pages": 35,
+      "legible": true,
+      "date": "2026-11-10",
+      "importance": "High",
+      "status": "Received",
+      "notes": ""
+    },
+    {
+      "file": "03-BOQ.xlsx",
+      "type": "Bill of quantities",
+      "pages": 4,
+      "legible": true,
+      "date": "2026-11-12",
+      "importance": "High",
+      "status": "Received",
+      "notes": "Rev differs from spec date"
+    },
+    {
+      "file": "04-Drawings.pdf",
+      "type": "Tender drawings",
+      "pages": 18,
+      "legible": false,
+      "date": "",
+      "importance": "High",
+      "status": "Partly unreadable",
+      "notes": "Pages 7-9 scanned at low resolution; OCR failed"
+    },
+    {
+      "file": "Annex C — Evaluation criteria",
+      "type": "Evaluation criteria",
+      "pages": 0,
+      "legible": false,
+      "date": "",
+      "importance": "Critical",
+      "status": "Missing",
+      "notes": "Referenced in cl. 12.3, not attached"
+    }
+  ],
+  "clauses": [
+    {
+      "topic": "Scope of work",
+      "ref": "Specs §2, p.3",
+      "requires": "Design, supply, install 120 wayfinding signs",
+      "obligation": "Full design responsibility",
+      "response": "Design + shop drawings + fabrication in Newtech factory",
+      "risk": "Design liability",
+      "confirm": "Design approval authority",
+      "proposal": "Section 4/5",
+      "tag": "VERIFIED"
+    },
+    {
+      "topic": "Delay penalties",
+      "ref": "Contract cl. 18.2, p.21",
+      "requires": "0.1% per day, cap 10%",
+      "obligation": "Pay LDs",
+      "response": "Programme with float on approvals",
+      "risk": "LDs if approvals slip",
+      "confirm": "Whether owner approval delays extend time",
+      "proposal": "Section 11",
+      "tag": "VERIFIED"
+    }
+  ],
+  "opportunities": [
+    "Scope matches Newtech core products (signage, LED)",
+    "Design-and-build allows value engineering"
+  ],
+  "weaknesses": [
+    "Evaluation criteria annex missing",
+    "Quantities in BOQ differ from drawings for type W-03"
+  ],
+  "risks": [
+    {
+      "risk": "Approval delays by consultant",
+      "cause": "No review period stated",
+      "p": 4,
+      "i": 4,
+      "treatment": "Clarify review period; programme approval as a CPM activity",
+      "owner": "Tender Manager",
+      "impact": "Time + LDs"
+    },
+    {
+      "risk": "Quantity mismatch W-03",
+      "cause": "BOQ 40 nos vs drawings 52 nos",
+      "p": 5,
+      "i": 3,
+      "treatment": "Raise query; price per drawings with stated assumption",
+      "owner": "QS",
+      "impact": "Cost"
+    },
+    {
+      "risk": "Imported LED lead time",
+      "cause": "Supplier lead time 6-8 weeks (ASSUMED)",
+      "p": 3,
+      "i": 4,
+      "treatment": "Early PO after award; local alternative",
+      "owner": "Procurement",
+      "impact": "Time"
+    }
+  ],
+  "schedule": [
+    {
+      "phase": "Design & shop drawings",
+      "activities": "Survey, design, shop drawings",
+      "duration_days": 20,
+      "deliverables": "Shop drawing package",
+      "approval": "Consultant",
+      "source": "Specs §6.1"
+    },
+    {
+      "phase": "Approval",
+      "activities": "Consultant review",
+      "duration_days": null,
+      "deliverables": "Approved drawings",
+      "approval": "Consultant",
+      "source": "NOT STATED — clarification Q1"
+    },
+    {
+      "phase": "Fabrication",
+      "activities": "Factory production + QC",
+      "duration_days": 40,
+      "deliverables": "Signs ready",
+      "approval": "QA/QC",
+      "source": "ASSUMED"
+    },
+    {
+      "phase": "Installation & handover",
+      "activities": "Install, test, snag, handover",
+      "duration_days": 25,
+      "deliverables": "Handover certificate",
+      "approval": "Owner",
+      "source": "Specs §6.3"
+    }
+  ],
+  "schedule_sequential": true,
+  "compliance": [
+    {
+      "id": "C-01",
+      "requirement": "Valid Saudi CR and Zakat certificate",
+      "source": "ITT §3.1",
+      "mandatory": true,
+      "response": "Attach CR + Zakat",
+      "status": "Compliant",
+      "evidence": "CR on file (user confirmed)"
+    },
+    {
+      "id": "C-02",
+      "requirement": "ISO 9001 certificate",
+      "source": "ITT §3.4",
+      "mandatory": true,
+      "response": "Attach certificate",
+      "status": "Clarification Required",
+      "evidence": ""
+    },
+    {
+      "id": "C-03",
+      "requirement": "5 similar projects in last 5 years",
+      "source": "ITT §3.5",
+      "mandatory": true,
+      "response": "Reference list",
+      "status": "Partially Compliant",
+      "evidence": "3 projects confirmed"
+    },
+    {
+      "id": "C-04",
+      "requirement": "LED IP65 outdoor rating",
+      "source": "Specs §4.2",
+      "mandatory": true,
+      "response": "Datasheet",
+      "status": "Compliant",
+      "evidence": ""
+    },
+    {
+      "id": "C-05",
+      "requirement": "Optional BIM model",
+      "source": "Specs §8",
+      "mandatory": false,
+      "response": "LOD 300 IFC via rayen-bim",
+      "status": "Compliant",
+      "evidence": "In-house capability"
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "X-01",
+      "doc1": "03-BOQ.xlsx item 3.2 (40 nos)",
+      "doc2": "04-Drawings p.12 (52 nos)",
+      "description": "Quantity of W-03 signs differs",
+      "impact": "Price and scope",
+      "question": "Which quantity governs?",
+      "severity": "High",
+      "status": "Open"
+    },
+    {
+      "id": "X-02",
+      "doc1": "Contract cl. 5.1 (90 days)",
+      "doc2": "Specs §6 (phases sum 85 days + approval)",
+      "description": "Programme logic vs total",
+      "impact": "Time",
+      "question": "Does approval time count inside the 90 days?",
+      "severity": "Critical",
+      "status": "Open"
+    }
+  ],
+  "clarifications": [
+    {
+      "id": "Q1",
+      "priority": "Critical",
+      "question": "What is the consultant review period and is it inside the 90 days?",
+      "reason": "No review period stated",
+      "ref": "Contract 5.1; Specs §6",
+      "impact": "Programme and LDs exposure",
+      "options": "a) inside; b) excluded",
+      "recommendation": "Request exclusion or a fixed 7-day review",
+      "status": "Open"
+    },
+    {
+      "id": "Q2",
+      "priority": "Critical",
+      "question": "Please issue Annex C (evaluation criteria)",
+      "reason": "Referenced but missing",
+      "ref": "cl. 12.3",
+      "impact": "Cannot target the scoring",
+      "options": "",
+      "recommendation": "Ask before the query deadline",
+      "status": "Open"
+    },
+    {
+      "id": "Q3",
+      "priority": "Cost/Risk",
+      "question": "Which W-03 quantity governs?",
+      "reason": "BOQ vs drawings",
+      "ref": "X-01",
+      "impact": "Price",
+      "options": "BOQ / drawings",
+      "recommendation": "Price drawings qty with assumption",
+      "status": "Open"
+    }
+  ],
+  "strategy": [
+    {
+      "option": "A — Conservative",
+      "description": "Literal compliance",
+      "pros": "Lowest disqualification risk",
+      "cons": "No differentiation",
+      "risks": "Price-only competition",
+      "recommended": false
+    },
+    {
+      "option": "B — Balanced",
+      "description": "Full compliance + VE on fixings and LED drivers",
+      "pros": "Competitive price, compliant",
+      "cons": "Needs approved equals",
+      "risks": "Equal not approved",
+      "recommended": true
+    },
+    {
+      "option": "C — Value-adding",
+      "description": "B + digital wayfinding screens",
+      "pros": "Strong technical score",
+      "cons": "Outside scope",
+      "risks": "Seen as non-compliant if not optional",
+      "recommended": false
+    }
+  ],
+  "audit": [
+    {
+      "axis": "التعاقدي",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "الفني",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "النطاق",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "الزمني",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "الموارد",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "الاتساق",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "الامتثال",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "اللغوي",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "الافتراضات",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    },
+    {
+      "axis": "قابلية التنفيذ",
+      "status": "Pending",
+      "notes": "",
+      "action": ""
+    }
+  ],
+  "score": {
+    "official_criteria": [],
+    "internal": [
+      {
+        "criterion": "الالتزام بمتطلبات المناقصة",
+        "weight": 25,
+        "score": null,
+        "reason": ""
+      },
+      {
+        "criterion": "جودة المنهجية الفنية",
+        "weight": 20,
+        "score": null,
+        "reason": ""
+      },
+      {
+        "criterion": "فهم المشروع ونطاق العمل",
+        "weight": 15,
+        "score": null,
+        "reason": ""
+      },
+      {
+        "criterion": "واقعية خطة التنفيذ والجدول الزمني",
+        "weight": 10,
+        "score": null,
+        "reason": ""
+      },
+      {
+        "criterion": "إدارة المخاطر والجودة",
+        "weight": 10,
+        "score": null,
+        "reason": ""
+      },
+      {
+        "criterion": "كفاءة الموارد والفريق",
+        "weight": 10,
+        "score": null,
+        "reason": ""
+      },
+      {
+        "criterion": "الاحترافية والوضوح والاتساق",
+        "weight": 10,
+        "score": null,
+        "reason": ""
+      }
+    ]
+  }
+}
