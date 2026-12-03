@@ -38,6 +38,7 @@ ok &= run("PMO project workbook", [S("rayen-pmo-pmp/scripts/pmo.py"), S("rayen-p
 ok &= run("PMO portfolio", [S("rayen-pmo-pmp/scripts/pmo.py"), S("rayen-pmo-pmp/examples/project-plan.json"), S("rayen-pmo-pmp/examples/project-plan.json"), "--portfolio", "-o", "pmo-dashboard.xlsx"])
 ok &= run("tender workbook", [S("rayen-tender/scripts/tender.py"), S("rayen-tender/examples/tender.json"), "-o", "tender-workbook.xlsx"])
 ok &= run("technical proposal", [S("rayen-tender/scripts/proposal.py"), S("rayen-tender/examples/proposal.json"), "--tender", S("rayen-tender/examples/tender.json"), "--annexes", "-o", "technical-proposal.docx"])
+ok &= run("proposal re-skin", [S("rayen-tender/scripts/reskin.py"), S("rayen-tender/examples/style-template.docx"), "technical-proposal.docx", "--config", S("rayen-tender/examples/reskin.json"), "-o", "technical-proposal-styled.docx"])
 ok &= run("report", [S("rayen-reports/scripts/report.py"), S("rayen-reports/examples/weekly-status.json"), "-o", "weekly.docx"])
 print("ALL PASS" if ok else "SOME CHECKS FAILED", "→", out)
 sys.exit(0 if ok else 1)

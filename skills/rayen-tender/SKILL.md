@@ -1,8 +1,8 @@
 ---
 name: rayen-tender
-description: "RAYEN tender management & technical proposal engine (merged from the anas agent) — senior tender manager, contract analyst and proposal manager for Newtech bids (signage, LED displays, fit-out, design & build). This skill should be used when the user uploads or mentions tender documents, an \"RFP\", \"RFQ\", \"ITT\", \"tender\", \"bid\", \"contract\", \"conditions of contract\", \"scope of work\", \"compliance matrix\", \"technical proposal\", \"technical offer\", \"bid/no-bid\", \"clarifications\", \"pre-bid queries\", \"evaluation criteria\", \"disqualification\", \"مناقصة\", \"منافسة\", \"كراسة الشروط\", \"وثائق المنافسة\", \"عرض فني\", \"العرض الفني\", \"مصفوفة الامتثال\", \"تحليل العقد\", \"نطاق العمل\", \"الاستفسارات\", \"معايير التقييم\", \"منصة اعتماد\", \"دخول منافسة\". Indexes every tender document, analyses the contract clause by clause, extracts scope and durations, builds the risk register, compliance matrix, conflicts and clarifications, sets the proposal strategy, drafts the technical proposal and runs the final readiness audit and 100-point score. Also use it when the user asks for \"detailed results\" / \"نتائج مفصلة\" / \"تحليل مفصل\" / \"عرض فني كامل\" from any contract or tender booklet (كراسة شروط) — detailed mode builds the full proposal in Newtech's approved structure. Produces a formula-driven XLSX tender workbook and a DOCX technical proposal."
+description: "RAYEN tender management & technical proposal engine (merged from the anas agent) — senior tender manager, contract analyst and proposal manager for Newtech bids (signage, LED displays, fit-out, design & build). This skill should be used when the user uploads or mentions tender documents, an \"RFP\", \"RFQ\", \"ITT\", \"tender\", \"bid\", \"contract\", \"conditions of contract\", \"scope of work\", \"compliance matrix\", \"technical proposal\", \"technical offer\", \"bid/no-bid\", \"clarifications\", \"pre-bid queries\", \"evaluation criteria\", \"disqualification\", \"مناقصة\", \"منافسة\", \"كراسة الشروط\", \"وثائق المنافسة\", \"عرض فني\", \"العرض الفني\", \"مصفوفة الامتثال\", \"تحليل العقد\", \"نطاق العمل\", \"الاستفسارات\", \"معايير التقييم\", \"منصة اعتماد\", \"دخول منافسة\". Indexes every tender document, analyses the contract clause by clause, extracts scope and durations, builds the risk register, compliance matrix, conflicts and clarifications, sets the proposal strategy, drafts the technical proposal and runs the final readiness audit and 100-point score. Also use it when the user asks for \"detailed results\" / \"نتائج مفصلة\" / \"تحليل مفصل\" / \"عرض فني كامل\" from any contract or tender booklet (كراسة شروط) — detailed mode builds the full proposal in Newtech's approved structure. Can re-skin the proposal into the look of an approved past proposal (\"بنفس تنسيق العرض الفني\", \"نفس الألوان والمؤشرات\", \"format like this proposal\"). Produces a formula-driven XLSX tender workbook and a DOCX technical proposal."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   source: "anas — Senior Tender Management & Technical Proposal Agent"
 ---
 
@@ -61,6 +61,27 @@ Deliver all four:
 4. **Readiness report in chat:** READY or NOT READY, the blockers, the open clarifications, and the decisions the user must take.
 
 Filling rules: copy duration, validity, warranty, Saudization and local-content values from the booklet exactly, or leave them as `TO BE CONFIRMED` (highlighted yellow in the DOCX). Give each schedule phase a start and end month inside the contract duration. Leave every form blank. List only working equipment. Fill the supervising entity's name everywhere. The generator drops equipment that is not working and flags any out-of-scope boilerplate (roads, concrete, HVAC, elevators, cleaning labour, other company names), any unfilled `[...]` and any phase that falls outside the duration. It lists these on a last "review notes" page, which must be empty before submission. Keep `project.draft: true` until the user approves.
+
+### Format like an approved past proposal — التنسيق بقالب عرض سابق
+
+When the user gives a previously approved proposal (DOCX) and asks for the new proposal "formatted like it", "keeping its colours and indicators" (منسق كما هو في العرض الفني مع الحفاظ على الألوان والمؤشرات), re-skin the draft instead of hand-editing:
+
+```
+python3 scripts/reskin.py --example > reskin.json            # then fill it for this tender
+python3 scripts/reskin.py "<approved proposal>.docx" "<draft>.docx" --config reskin.json -o "<Ref>-العرض-الفني.docx"
+```
+
+- **Kept from the template:** page size and margins, the letterhead header and footer, Sakkal Majalla fonts, heading colours (C00000 main, 1F3864 sub, 833C0B inside the safety section, FF0000 emphasis), ➢ arrows and • bullets with the template's own numbering, the table style (header fill and borders), and the Gantt phase colours.
+- **Taken from the draft:** all content. Draft Heading 1, Heading 2, List, all-bold paragraphs and tables map onto the template prototypes. The project-info table becomes ➢ label and value lines. Yellow `TO BE CONFIRMED` highlights are kept.
+- **`reskin.json` carries the tender-specific facts:**
+  - `cover` lines, plus `info_prepend` and `info_append` rows (reference number, competition type, submission method).
+  - `replace`, for example adding Gregorian dates.
+  - `rewrite` rules (`startswith`, `equals` or `contains`, then `text` or `append`) for compliance rows the portal data changes.
+  - `notes` added to the review-notes page.
+  - `margins`.
+- **Portal data:** take it from the Etimad screenshot or page (reference number, submission method, initial or final guarantee, insurance, contract duration, remaining time). Where it conflicts with the booklet, follow the portal in the proposal and record the conflict in the notes.
+- **Templates other than Newtech's:** the prototypes are found by Newtech anchor texts first, then by format: outline level, red bold, numbering. Add `anchors` in the config to override them.
+- **Never overwrite** the template or the draft. Write a new file next to them, export a PDF, and check the first page, a table page, the Gantt and the last page visually. Look for the letterhead overlapping text (raise `margins.top` or `margins.bottom`) and for blank pages.
 
 ## Mandatory rules
 
