@@ -185,7 +185,7 @@ def library(p):
             ("التصاريح", ["الحصول على تصاريح العمل اللازمة من الجهة وإدارة المبنى قبل البدء، وتصاريح العمل الساخن والعمل على الارتفاع.",
                           "مراجعة واعتماد خطة السلامة من {supervisor}."]),
             ("التدريب", ["تدريب إلزامي لجميع العاملين على أنظمة السلامة والإسعافات الأولية ومكافحة الحريق.",
-                         "تدريبات إخلاء دورية كل 3 أشهر."]),
+                         "توعية بالإخلاء والطوارئ قبل بدء الأعمال، وتدريبات دورية كل 3 أشهر في المشاريع الطويلة."]),
             ("معدات الوقاية الشخصية (PPE)", ["خوذة، نظارات واقية، أحذية سلامة بمقدمة معدنية، سترة عاكسة، قفازات مناسبة لكل نشاط.",
                                               "الالتزام الإجباري بارتداء معدات الوقاية طوال فترة العمل."]),
             ("العمل على الارتفاعات", ["منع أي عمل على ارتفاع يزيد على 1.8 م دون وسائل حماية من السقوط (حزام كامل، نقطة تثبيت، سقالة أو رافعة سلة معتمدة).",
@@ -370,11 +370,13 @@ class Doc:
 
     def h(self, text, level=1):
         par = self.d.add_heading(text, level=level)
+        self._flush_pb(par)
         self._rtl(par)
         self.texts.append(text)
 
     def p(self, text, bold=False):
         par = self.d.add_paragraph()
+        self._flush_pb(par)
         r = par.add_run(text)
         r.bold = bold
         self._mark(r, text)
@@ -384,6 +386,7 @@ class Doc:
     def bullets(self, items):
         for t in items:
             par = self.d.add_paragraph(style="List Bullet")
+            self._flush_pb(par)
             r = par.add_run(t)
             self._mark(r, t)
             self._rtl(par)
@@ -391,6 +394,7 @@ class Doc:
 
     def table(self, headers, rows, shade_cols=None):
         from docx.oxml.ns import qn
+        self._flush_pb()
         t = self.d.add_table(rows=1, cols=len(headers))
         t.style = "Table Grid"
         tblpr = t._tbl.tblPr
@@ -425,13 +429,24 @@ class Doc:
         tcpr.append(shd)
 
     def page_break(self):
-        self.d.add_page_break()
+        # deferred: next paragraph gets page_break_before, so a section that
+        # ends exactly at the page bottom never leaves a blank page
+        self._pb = True
+
+    def _flush_pb(self, par=None):
+        if getattr(self, "_pb", False):
+            if par is not None:
+                par.paragraph_format.page_break_before = True
+            else:
+                self.d.add_page_break()
+            self._pb = False
 
 
 def build(data, tender, annexes, out):
     p = data["project"]
     comp = data.get("company", {})
     L = library(p)
+    L.update(data.get("library", {}))
     f = lambda t: fill(t, p)
     fl = lambda xs: [f(x) for x in xs]
     issues = []
@@ -456,6 +471,23 @@ def build(data, tender, annexes, out):
     # 4
     D.h("نبذة عن شركة نيوتك"); D.p(comp.get("profile", "TO BE CONFIRMED"))
     D.h("الخدمات", 2); D.bullets(comp.get("services", []))
+    D.h("المشاريع المماثلة وسابقة الأعمال", 2)
+    sim = comp.get("similar_projects", [])
+    if sim:
+        D.table(["م", "المشروع", "الجهة", "السنة", "نطاق الأعمال", "القيمة / الإثبات"],
+                [[i + 1, x.get("name"), x.get("client"), x.get("year"), x.get("scope"), x.get("evidence", "")] for i, x in enumerate(sim)])
+    else:
+        D.p("TO BE CONFIRMED — قائمة المشاريع المماثلة مع شهادات الإنجاز أو العقود (لا تُكتب مشاريع دون إثبات).")
+        issues.append("قائمة المشاريع المماثلة وسابقة الأعمال غير مقدمة (company.similar_projects)")
+    sv = data.get("site_visit")
+    if sv is not None or data.get("site_visit_required"):
+        D.h("زيارة الموقع", 2)
+        if sv and sv.get("date"):
+            D.p(f"تاريخ الزيارة: {sv['date']} — الحضور: {sv.get('attendees', '')}")
+            D.bullets(sv.get("findings", []))
+        else:
+            D.p("TO BE CONFIRMED — تُنفَّذ زيارة الموقع قبل التقديم ويُرفق محضرها وصورها وملاحظاتها.")
+            issues.append("زيارة الموقع لم تُنفذ/لم تُوثق (site_visit)")
     # 5
     D.h("الالتزامات")
     D.h("الالتزام بالسلوكيات والأخلاقيات", 2); D.p(L["conduct"])
@@ -469,6 +501,24 @@ def build(data, tender, annexes, out):
     D.bullets([f"{f(c['text'])} ({c.get('ref', 'المرجع TO BE CONFIRMED')})" for c in sc] + fl(L["general_commitments"]))
     D.p(f"نلتزم بتقديم تقارير إنجاز دورية إلى {p.get('supervisor')} توضح حالة المشروع.")
     D.page_break()
+
+    # 5b scope understanding + method statement (job specific)
+    if data.get("scope_groups"):
+        D.h("فهم نطاق العمل")
+        D.p(p.get("scope_summary", ""))
+        D.table(["المجموعة", "بنود جدول الكميات", "العدد", "الأعمال المطلوبة"],
+                [[g["group"], g.get("items", ""), g.get("qty", ""), f(g.get("works", ""))] for g in data["scope_groups"]])
+        if data.get("scope_total"):
+            D.p(data["scope_total"], bold=True)
+    if data.get("method"):
+        D.h("خطة العمل ومنهجية التنفيذ")
+        for m in data["method"]:
+            D.h(f(m["title"]), 2)
+            if m.get("text"):
+                D.p(f(m["text"]))
+            D.bullets(fl(m.get("steps", [])))
+    if data.get("scope_groups") or data.get("method"):
+        D.page_break()
 
     # 6 HSE
     D.h("خطة السلامة والصحة المهنية")
@@ -547,10 +597,12 @@ def build(data, tender, annexes, out):
     D.h("البرنامج الزمني للعقد")
     D.p("يغطي البرنامج الزمني الخطة التنفيذية من إشعار الترسية حتى التسليم النهائي. أولويات فترة التحضير:")
     D.bullets(L["schedule_basis"])
-    months = int(p.get("duration_months") or 0)
+    unit = data.get("schedule_unit", "الشهر")
+    unit_n = {"الشهر": "شهر", "اليوم": "يوم", "الأسبوع": "أسبوع"}.get(unit, unit)
+    months = int(p.get("duration_units") or p.get("duration_months") or 0)
     sch = data.get("schedule", [])
     if not months:
-        issues.append("مدة العقد بالأشهر (duration_months) غير محددة")
+        issues.append("مدة العقد (duration_units / duration_months) غير محددة")
     rows, shade = [], set()
     for ri, s in enumerate(sch):
         a, b = s.get("start"), s.get("end")
@@ -558,10 +610,12 @@ def build(data, tender, annexes, out):
             issues.append(f"مرحلة '{s.get('phase')}': بداية/نهاية غير صحيحة ({a}–{b})")
             continue
         if months and b > months:
-            issues.append(f"مرحلة '{s.get('phase')}' تنتهي في الشهر {b} بعد مدة العقد ({months})")
-        rows.append([s["phase"], f(s.get("activities", "")), f"الشهر {a}", f"الشهر {b}", f"{b - a + 1} شهر"])
+            issues.append(f"مرحلة '{s.get('phase')}' تنتهي في {unit} {b} بعد مدة العقد ({months})")
+        rows.append([s["phase"], f(s.get("activities", "")), f"{unit} {a}", f"{unit} {b}", f"{b - a + 1} {unit_n}"])
     D.table(["المرحلة", "الأنشطة", "البداية", "النهاية", "المدة"], rows)
     D.p(f"المصدر: {data.get('schedule_source', 'TO BE CONFIRMED')}")
+    for x in data.get("schedule_extra", []):
+        D.p(f(x))
     if months and sch:
         cols = min(months, 36)
         grows = []
@@ -571,9 +625,9 @@ def build(data, tender, annexes, out):
             if isinstance(a, int) and isinstance(b, int):
                 for m in range(max(a, 1), min(b, cols) + 1):
                     shade.add((ri, m))
-        D.h("مخطط Gantt (بالأشهر)", 2)
+        D.h(f"مخطط Gantt (بوحدة {unit_n})", 2)
         D.table(["المرحلة"] + [str(m) for m in range(1, cols + 1)], grows, shade_cols=shade)
-    D.p("ملاحظات تنفيذية:", bold=True); D.bullets(fl(L["schedule_notes"]))
+    D.p("ملاحظات تنفيذية:", bold=True); D.bullets(fl(data.get("schedule_notes", L["schedule_notes"])))
     # 14-15
     D.h("طرق مساندة المشروع"); D.bullets(L["support"])
     D.h("خطة الطوارئ والظروف الجوية")
