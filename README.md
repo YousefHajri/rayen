@@ -20,7 +20,7 @@
 | `rayen-shop-drawing` | مولّد مخططات تنفيذية بارامتري: Lightbox، Pylon، Graphic Frame | `DXF` بطبقات + `PDF` + `PNG` + ملف كميات |
 | `rayen-boq-qto` | حصر كميات: أوزان الحديد، Nesting، الهدر منفصل، معادلات Excel حية + **BOM (Bill of Materials)**: قائمة المواد للشراء (بارات 6 م، ألواح، عبوات) مع نسبة الاستغلال والمورد | `XLSX` |
 | `rayen-pmo-pmp` **جديد** | إدارة مشاريع PMP + مكتب PMO: ميثاق المشروع، WBS، جدول زمني بالمسار الحرج (CPM) و Gantt، القيمة المكتسبة EVM (CPI/SPI/EAC)، سجل المخاطر، RACI، أصحاب المصلحة، طلبات التغيير، Stage Gates، ولوحة PMO لعدة مشاريع | `XLSX` مصنّف المشروع + لوحة PMO |
-| `rayen-tender` **جديد** | إدارة المناقصات والعروض الفنية (منهجية anas): فهرسة وثائق المنافسة، تحليل العقد بنداً بنداً، النطاق والمدد، الإيجابيات والسلبيات وسجل المخاطر، مصفوفة الامتثال ومتطلبات الاستبعاد، التناقضات، الاستفسارات، استراتيجية العرض (3 خيارات)، إعداد العرض الفني، التدقيق النهائي وتقييم من 100 مع حكم الجاهزية | `XLSX` مصنّف المناقصة + `DOCX` العرض الفني |
+| `rayen-tender` **جديد** | إدارة المناقصات والعروض الفنية (منهجية anas): فهرسة وثائق المنافسة، تحليل العقد بنداً بنداً، النطاق والمدد، الإيجابيات والسلبيات وسجل المخاطر، مصفوفة الامتثال ومتطلبات الاستبعاد، التناقضات، الاستفسارات، استراتيجية العرض (3 خيارات)، إعداد العرض الفني، التدقيق النهائي وتقييم من 100 مع حكم الجاهزية + **الوضع المفصّل**: عرض فني كامل بهيكل نيوتك المعتمد (24 قسماً: السلامة، الجودة، التواصل، التسليم، البرنامج الزمني مع Gantt، الطوارئ، التوطين، المعدات، فريق العمل، الامتثال) مع ملاحق تحليلية وفحص آلي للنصوص المنسوخة | `XLSX` مصنّف المناقصة + `DOCX` العرض الفني |
 | `rayen-reports` | تقرير أسبوعي من Drive و Gmail و Calendar و Notion | `DOCX` |
 | `rayen-rfi-submittal` | RFI، اعتماد مواد، Method Statement، رد NCR، Transmittal | `DOCX` + سجل |
 | Agent `rayen` | ينادي المهارة المناسبة تلقائياً عند مخاطبة "RAYEN" أو "رايان" | — |
@@ -119,6 +119,8 @@ python3 skills/rayen-boq-qto/scripts/qto.py p01-qto.json -o NT-P01-BOQ-R0.xlsx
 # تقرير أسبوعي
 # مناقصة: مصنّف الفهرسة والامتثال والمخاطر والاستفسارات + حكم الجاهزية
 python3 skills/rayen-tender/scripts/tender.py skills/rayen-tender/examples/tender.json -o RFP-Tender-Workbook-R0.xlsx
+# عرض فني مفصّل بهيكل نيوتك + ملاحق التحليل
+python3 skills/rayen-tender/scripts/proposal.py skills/rayen-tender/examples/proposal.json --tender skills/rayen-tender/examples/tender.json --annexes -o RFP-Technical-Proposal-R0.docx
 # PMO / PMP: مصنّف المشروع ولوحة عدة مشاريع
 python3 skills/rayen-pmo-pmp/scripts/pmo.py skills/rayen-pmo-pmp/examples/project-plan.json -o P01-PM-Workbook.xlsx
 python3 skills/rayen-pmo-pmp/scripts/pmo.py p1.json p2.json --portfolio -o PMO-Dashboard.xlsx

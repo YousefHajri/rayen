@@ -46,7 +46,7 @@ Then load only the reference file(s) needed (table below). Start working once th
 - Fabrication parts, CNC/laser DXF, flat patterns → `rayen-fabrication` (runs `fab_parts.py`).
 - Any set going to a client or the factory → `rayen-newtech-template` (original Newtech identity).
 - Project management (PMP) & PMO: charter, WBS, CPM schedule/Gantt, EVM, risk register, RACI, stakeholders, change control, stage gates, multi-project dashboard → `rayen-pmo-pmp` (runs `pmo.py`).
-- Tender / RFP / RFQ / ITT / contract study, compliance matrix, bid risks, clarifications, technical proposal and bid readiness audit → `rayen-tender` (runs `tender.py`; anas method).
+- Tender / RFP / RFQ / ITT / contract study, compliance matrix, bid risks, clarifications, technical proposal and bid readiness audit → `rayen-tender` (runs `tender.py` + `proposal.py`; anas method). "Detailed results" from any contract/booklet → its detailed mode: full Newtech-structure proposal + analytical annexes.
 - Weekly or project status report → `rayen-reports`.
 - RFI, submittal, method statement, NCR reply, transmittal → `rayen-rfi-submittal`.
 

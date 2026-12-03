@@ -1,8 +1,8 @@
 ---
 name: rayen-tender
-description: "RAYEN tender management & technical proposal engine (merged from the anas agent) — senior tender manager, contract analyst and proposal manager for Newtech bids (signage, LED displays, fit-out, design & build). This skill should be used when the user uploads or mentions tender documents, an \"RFP\", \"RFQ\", \"ITT\", \"tender\", \"bid\", \"contract\", \"conditions of contract\", \"scope of work\", \"compliance matrix\", \"technical proposal\", \"technical offer\", \"bid/no-bid\", \"clarifications\", \"pre-bid queries\", \"evaluation criteria\", \"disqualification\", \"مناقصة\", \"منافسة\", \"كراسة الشروط\", \"وثائق المنافسة\", \"عرض فني\", \"العرض الفني\", \"مصفوفة الامتثال\", \"تحليل العقد\", \"نطاق العمل\", \"الاستفسارات\", \"معايير التقييم\", \"منصة اعتماد\", \"دخول منافسة\". Indexes every tender document, analyses the contract clause by clause, extracts scope and durations, builds the risk register, compliance matrix, conflicts and clarifications, sets the proposal strategy, drafts the technical proposal and runs the final readiness audit and 100-point score. Produces a formula-driven XLSX tender workbook and a DOCX technical proposal."
+description: "RAYEN tender management & technical proposal engine (merged from the anas agent) — senior tender manager, contract analyst and proposal manager for Newtech bids (signage, LED displays, fit-out, design & build). This skill should be used when the user uploads or mentions tender documents, an \"RFP\", \"RFQ\", \"ITT\", \"tender\", \"bid\", \"contract\", \"conditions of contract\", \"scope of work\", \"compliance matrix\", \"technical proposal\", \"technical offer\", \"bid/no-bid\", \"clarifications\", \"pre-bid queries\", \"evaluation criteria\", \"disqualification\", \"مناقصة\", \"منافسة\", \"كراسة الشروط\", \"وثائق المنافسة\", \"عرض فني\", \"العرض الفني\", \"مصفوفة الامتثال\", \"تحليل العقد\", \"نطاق العمل\", \"الاستفسارات\", \"معايير التقييم\", \"منصة اعتماد\", \"دخول منافسة\". Indexes every tender document, analyses the contract clause by clause, extracts scope and durations, builds the risk register, compliance matrix, conflicts and clarifications, sets the proposal strategy, drafts the technical proposal and runs the final readiness audit and 100-point score. Also use it when the user asks for \"detailed results\" / \"نتائج مفصلة\" / \"تحليل مفصل\" / \"عرض فني كامل\" from any contract or tender booklet (كراسة شروط) — detailed mode builds the full proposal in Newtech's approved structure. Produces a formula-driven XLSX tender workbook and a DOCX technical proposal."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   source: "anas — Senior Tender Management & Technical Proposal Agent"
 ---
 
@@ -46,6 +46,22 @@ python3 scripts/tender.py tender.json -o "<Ref>-Tender-Workbook-<Rev>.xlsx"
 
 The engine validates statuses, flags any "Compliant" row without evidence, computes risk scores (P×I, 1–5) and ratings as live formulas, lists mandatory requirements that are not fully compliant as disqualification risks, checks sequential durations against the stated total, scores the proposal (official criteria first if given), and prints a **READY / NOT READY** verdict with the blocking reasons. Arabic sheets are right-to-left.
 
+## Detailed mode — نتائج مفصلة من أي عقد أو كراسة شروط
+
+Triggered when the user asks for detailed results, a detailed analysis or a complete technical proposal from a contract or booklet. Read `references/newtech-proposal-template.md` first: it holds Newtech's approved 24-section proposal structure (from the 2026 proposal) and the review lessons that `proposal.py` checks automatically.
+
+Deliver all four:
+1. **Tender workbook:** `tender.py` (phases 1–8 and 11).
+2. **Technical proposal (DOCX):** in Newtech's structure. It covers the introduction, project information, company profile, commitments (each one tied to a booklet clause), the HSE plan (training, PPE, roles, risk assessment, lifting, blank forms), the QA/QC plan and ITP, the communication matrix, local content, PM methodology, control, handover, the schedule with a monthly Gantt chart, the emergency and weather plan, knowledge transfer, confidentiality and documents, change management, staffing and training, equipment, the team and its roles, Saudization, the compliance matrix, and assumptions and clarifications.
+   ```
+   python3 scripts/proposal.py --example > proposal.json      # starter, Newtech equipment/services pre-filled
+   python3 scripts/proposal.py proposal.json --tender tender.json --annexes -o "<Ref>-Technical-Proposal-<Rev>.docx"
+   ```
+3. **Analytical annexes** (`--annexes`): the risk register, cross-document conflicts and the clause-by-clause analysis.
+4. **Readiness report in chat:** READY or NOT READY, the blockers, the open clarifications, and the decisions the user must take.
+
+Filling rules: copy duration, validity, warranty, Saudization and local-content values from the booklet exactly, or leave them as `TO BE CONFIRMED` (highlighted yellow in the DOCX). Give each schedule phase a start and end month inside the contract duration. Leave every form blank. List only working equipment. Fill the supervising entity's name everywhere. The generator drops equipment that is not working and flags any out-of-scope boilerplate (roads, concrete, HVAC, elevators, cleaning labour, other company names), any unfilled `[...]` and any phase that falls outside the duration. It lists these on a last "review notes" page, which must be empty before submission. Keep `project.draft: true` until the user approves.
+
 ## Mandatory rules
 
 1. **No invention.** No condition, duration, quantity, obligation, expert name, certificate, past project or company data that is not in the documents or given by the user. Label every important point: مؤكد (VERIFIED + source page/clause) · استنتاج (INFERRED) · افتراض (ASSUMED) · توصية (RECOMMENDED).
@@ -65,7 +81,7 @@ The engine validates statuses, flags any "Compliant" row without evidence, compu
 - Pre-bid queries in formal letter form, method statements, ITP → `rayen-rfi-submittal`.
 - Concept/design narrative for design-and-build bids → `rayen-architectural-design` / `rayen-interior-design`; visuals → `rayen-render`.
 - Sample shop drawings or details in the bid → `rayen-shop-drawing`, issued in `rayen-newtech-template`.
-- Technical proposal document (DOCX) → write with the `docx` skill (or `rayen-reports` styling), in the language the tender requires.
+- Technical proposal document (DOCX) → `scripts/proposal.py` (Newtech structure); for edits beyond the generator use the `docx` skill. Write in the language the tender requires.
 
 ## Chat report at each gate
 

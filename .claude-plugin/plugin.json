@@ -1,6 +1,6 @@
 {
   "name": "rayen",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "RAYEN — Senior Architect & Technical Office agent for Newtech (signage, LED displays, interior fit-out). Architectural & interior design, BIM LOD 300/400 model building & checking, IFC audit & clash, Blender photoreal renders, shop drawings (DXF), CNC fabrication parts & flat patterns, BOQ/QTO (XLSX), lighting & space-program calcs, RFIs/submittals, tender management & technical proposals (compliance matrix, bid risks, clarifications), PMP project management & PMO dashboards (CPM, EVM, risks), reports — all issued in the original Newtech drawing template.",
   "author": {
     "name": "Abdelgadir Abdalla"
