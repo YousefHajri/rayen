@@ -39,6 +39,28 @@ ok &= run("PMO portfolio", [S("rayen-pmo-pmp/scripts/pmo.py"), S("rayen-pmo-pmp/
 ok &= run("tender workbook", [S("rayen-tender/scripts/tender.py"), S("rayen-tender/examples/tender.json"), "-o", "tender-workbook.xlsx"])
 ok &= run("technical proposal", [S("rayen-tender/scripts/proposal.py"), S("rayen-tender/examples/proposal.json"), "--tender", S("rayen-tender/examples/tender.json"), "--annexes", "-o", "technical-proposal.docx"])
 ok &= run("proposal re-skin", [S("rayen-tender/scripts/reskin.py"), S("rayen-tender/examples/style-template.docx"), "technical-proposal.docx", "--config", S("rayen-tender/examples/reskin.json"), "-o", "technical-proposal-styled.docx"])
-ok &= run("report", [S("rayen-reports/scripts/report.py"), S("rayen-reports/examples/weekly-status.json"), "-o", "weekly.docx"])
+# approved-illustrations library: a tiny generated manifest, one diagram + one equipment photo
+from PIL import Image
+lib = os.path.join(out, "illus"); os.makedirs(os.path.join(lib, "eq"), exist_ok=True)
+Image.new("RGB", (400, 200), (192, 0, 0)).save(os.path.join(lib, "diagram.png"))
+Image.new("RGB", (300, 200), (30, 56, 100)).save(os.path.join(lib, "eq", "Zund G3 CNC.png"))
+json.dump({"items": [{"before": "قائمة المعدات", "heading": "رسم توضيحي", "images": [["diagram.png", 10]]},
+                     {"before": "لا يوجد هذا العنوان", "images": [["diagram.png", 5]]}],
+           "equipment_dir": "eq"}, open(os.path.join(lib, "illustrations.json"), "w", encoding="utf-8"), ensure_ascii=False)
+rcfg = json.load(open(S("rayen-tender/examples/reskin.json"), encoding="utf-8"))
+rcfg["illustrations"] = os.path.join(lib, "illustrations.json")
+json.dump(rcfg, open(os.path.join(out, "reskin-illus.json"), "w", encoding="utf-8"), ensure_ascii=False)
+ok &= run("re-skin + illustrations", [S("rayen-tender/scripts/reskin.py"), S("rayen-tender/examples/style-template.docx"), "technical-proposal.docx", "--config", "reskin-illus.json", "-o", "technical-proposal-illus.docx"])
+try:
+    import docx as _d
+    _doc = _d.Document(os.path.join(out, "technical-proposal-illus.docx"))
+    _n = len(_doc.inline_shapes)
+    _eq = any("صورة المعدة" in c.text for t in _doc.tables for c in t.rows[0].cells)
+    _good = _n >= 2 and _eq
+    print(f"  {'PASS' if _good else 'FAIL'}  illustrations placed ({_n} pictures, photo column {'yes' if _eq else 'no'})")
+    ok &= _good
+except Exception as e:
+    print("  FAIL  illustrations check:", e); ok = False
+ok &= run("report",[S("rayen-reports/scripts/report.py"), S("rayen-reports/examples/weekly-status.json"), "-o", "weekly.docx"])
 print("ALL PASS" if ok else "SOME CHECKS FAILED", "→", out)
 sys.exit(0 if ok else 1)

@@ -22,9 +22,14 @@ Mapping (draft -> template prototype):
                         Gantt tables get the template's phase colours
     "project info" table -> arrow (➢) label + value lines, like the template
 
-Yellow-highlighted runs (TO BE CONFIRMED) stay highlighted.
+Yellow-highlighted runs (TO BE CONFIRMED) stay highlighted. Headings are kept with the
+paragraph that follows them.
+
+"illustrations" (config) points to an approved-illustrations manifest (illustrations.json in a
+local library folder): each picture group is inserted before its anchor heading, and equipment
+photos fill a new column in the equipment table. Anchors that are not found are reported.
 """
-import argparse, copy, json, re, sys
+import argparse, copy, json, os, re, sys
 
 EXAMPLE = {
     "cover": {
@@ -45,6 +50,7 @@ EXAMPLE = {
     "margins": {"top": 1650, "bottom": 1450},
     "safety_heading": "خطة السلامة",
     "anchors": {},
+    "illustrations": "D:/etimad/مكتبة الرسومات التوضيحية/illustrations.json",
 }
 
 DEFAULT_ANCHORS = {
@@ -76,9 +82,11 @@ def main():
     if not (a.template and a.draft and a.out):
         ap.error("TEMPLATE, DRAFT and -o OUT are required")
     cfg = json.load(open(a.config, encoding="utf-8")) if a.config else {}
-    n_tbc, pages_hint = reskin(a.template, a.draft, a.out, cfg)
+    n_tbc, missing = reskin(a.template, a.draft, a.out, cfg)
     print(f"Wrote {a.out}")
     print(f"TO BE CONFIRMED left: {n_tbc}")
+    for m in missing or []:
+        print("  illustration not placed —", m)
 
 
 def reskin(template, draft, out, cfg):
@@ -247,6 +255,8 @@ def reskin(template, draft, out, cfg):
             ppr_child(ppr, "w:jc").set(qn("w:val"), "center")
         if ind_right is not None:
             ind = ppr_child(ppr, "w:ind"); ind.attrib.clear(); ind.set(qn("w:right"), str(ind_right))
+        if kind in ("h1", "h2", "h2s", "red", "arrow"):
+            ppr_child(ppr, "w:keepNext")
         base = proto_rpr(P[kind])
         for text, bold, hl in runs:
             rpr = copy.deepcopy(base)
@@ -451,6 +461,8 @@ def reskin(template, draft, out, cfg):
     for note in cfg.get("notes", []):
         make_p("bul", [(note, False, False)])
 
+    missing = insert_illustrations(tpl, body, cfg, make_p) if cfg.get("illustrations") else []
+
     n_tbc = sum(t.text.count("TO BE CONFIRMED") for t in body.iter(qn("w:t")) if t.text and "موضعاً بعلامة" not in t.text)
     for t in body.iter(qn("w:t")):
         if t.text and "موضعاً بعلامة TO BE CONFIRMED" in t.text:
@@ -464,7 +476,106 @@ def reskin(template, draft, out, cfg):
     if cfg.get("title"):
         tpl.core_properties.title = cfg["title"]
     tpl.save(out)
-    return n_tbc, None
+    return n_tbc, missing
+
+
+def _key(s):
+    """Loose text key: no spaces, colons, dashes, tatweel or bidi marks; Latin lower-cased, umlauts folded."""
+    s = s.lower().replace("ü", "u").replace("ö", "o").replace("ä", "a")
+    return re.sub(r"[\s:：\-—–_ـ()‎‏‪-‮]", "", s)
+
+
+def insert_illustrations(doc, body, cfg, make_p):
+    """Insert approved illustrations from a library manifest (illustrations.json).
+
+    Each item goes before the first top-level paragraph whose text starts with item["before"];
+    equipment photos fill a new column in the table that lists the equipment.
+    Returns the anchors / files that were not found (reported, never fatal)."""
+    from docx.shared import Cm
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.table import Table as DTable, _Cell
+    from docx.oxml.ns import qn
+    man_path = os.path.expandvars(cfg["illustrations"])
+    lib = os.path.dirname(os.path.abspath(man_path))
+    man = json.load(open(man_path, encoding="utf-8"))
+    missing = []
+    tops = [el for el in body.iterchildren() if el.tag == qn("w:p")]
+
+    def text_of(el):
+        return "".join(t.text or "" for t in el.iter(qn("w:t"))).strip()
+
+    def pic(path, width=None, height=None):
+        par = doc.add_paragraph()
+        par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        kw = {"width": Cm(width)} if width else {"height": Cm(height)}
+        par.add_run().add_picture(path, **kw)
+        return par._p
+
+    for item in man.get("items", []):
+        k = _key(item["before"])
+        anchor = next((el for el in tops if _key(text_of(el)).startswith(k)), None)
+        if anchor is None:
+            missing.append("anchor: " + item["before"]); continue
+        els = []
+        if item.get("heading"):
+            els.append(make_p("h2", [(item["heading"], False, False)]))
+        for name, w in item.get("images", []):
+            f = os.path.join(lib, name)
+            if os.path.exists(f):
+                els.append(pic(f, width=w))
+            else:
+                missing.append("file: " + name)
+        for el in els:
+            anchor.addprevious(el)
+
+    # equipment photos column
+    eq_dir = os.path.join(lib, man.get("equipment_dir", ""))
+    if man.get("equipment_dir") and os.path.isdir(eq_dir):
+        photos = {_key(os.path.splitext(n)[0]): os.path.join(eq_dir, n) for n in os.listdir(eq_dir)}
+        for tbl_el in body.iterchildren(qn("w:tbl")):
+            t = DTable(tbl_el, doc)
+            rows = t.rows
+            hits = [any(_key(c.text) in photos for c in r.cells) for r in rows[1:]]
+            if not rows or not any(hits):
+                continue
+            grid = tbl_el.find(qn("w:tblGrid"))
+            cols = grid.findall(qn("w:gridCol"))
+            new_w = 2300
+            total = sum(int(c.get(qn("w:w"))) for c in cols)
+            for c in cols:
+                c.set(qn("w:w"), str(int(int(c.get(qn("w:w"))) * (total - new_w) / total)))
+            gc = copy.deepcopy(cols[-1]); gc.set(qn("w:w"), str(new_w)); grid.append(gc)
+            for ri, row in enumerate(rows):
+                tcs = row._tr.findall(qn("w:tc"))
+                for tc, gcol in zip(tcs, cols):
+                    w = tc.find(qn("w:tcPr") + "/" + qn("w:tcW"))
+                    if w is not None:
+                        w.set(qn("w:w"), gcol.get(qn("w:w"))); w.set(qn("w:type"), "dxa")
+                last = tcs[-1]
+                tc = copy.deepcopy(last)
+                w = tc.find(qn("w:tcPr") + "/" + qn("w:tcW"))
+                if w is not None:
+                    w.set(qn("w:w"), str(new_w)); w.set(qn("w:type"), "dxa")
+                ps = tc.findall(qn("w:p"))
+                for p_ in ps[1:]:
+                    tc.remove(p_)
+                for r_ in ps[0].findall(qn("w:r")):
+                    ps[0].remove(r_)
+                row._tr.append(tc)
+                par = _Cell(tc, t).paragraphs[0]
+                par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                if ri == 0:
+                    hr = copy.deepcopy(last.find(".//" + qn("w:r")))
+                    hr.find(qn("w:t")).text = man.get("equipment_header", "صورة المعدة")
+                    par._p.append(hr)
+                else:
+                    f = next((photos[_key(c.text)] for c in row.cells if _key(c.text) in photos), None)
+                    if f:
+                        par.add_run().add_picture(f, height=Cm(man.get("equipment_height_cm", 1.5)))
+                    else:
+                        missing.append("equipment photo: " + row.cells[1].text.strip())
+            break
+    return missing
 
 
 if __name__ == "__main__":
