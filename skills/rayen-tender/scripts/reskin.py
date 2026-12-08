@@ -372,9 +372,29 @@ def reskin(template, draft, out, cfg):
 
     # ---------- cover ----------
     cv = cfg.get("cover", {})
-    make_p("cover", [(cv.get("title", "العرض الفني لمشروع"), False, False)], center=True)
+    hfont = cfg.get("heading_font")          # e.g. "DIN Next LT Arabic" on the cover and main headings
+
+    def set_font(p, font):
+        for rf in p.iter(qn("w:rFonts")):
+            for a in ("ascii", "hAnsi", "cs", "eastAsia"):
+                rf.set(qn("w:" + a), font)
+
+    def cover_p(text, color=None, size=None):
+        p = make_p("cover", [(text, False, False)] if text else [], color=color, size=size, center=True)
+        if cv.get("line"):
+            sp = ppr_child(ensure_ppr(p), "w:spacing"); sp.attrib.clear()
+            sp.set(qn("w:line"), str(cv["line"])); sp.set(qn("w:lineRule"), "auto")
+        if hfont:
+            set_font(p, hfont)
+        return p
+
+    for _ in range(int(cv.get("top_space", 0))):
+        cover_p("")
+    cover_p(cv.get("title", "العرض الفني لمشروع"))
     for ln in cv.get("lines", []):
-        make_p("cover", [(ln["text"], False, False)], color=ln.get("color"), size=ln.get("size"), center=True)
+        if ln.get("space_before"):
+            cover_p("")
+        cover_p(ln["text"], ln.get("color"), ln.get("size"))
 
     # ---------- body ----------
     info_title = cfg.get("info_section", "معلومات المشروع")
@@ -400,7 +420,9 @@ def reskin(template, draft, out, cfg):
             if style == "Heading 1":
                 safety = text.startswith(safety_title)
                 in_info = text.startswith(info_title)
-                make_p("h1", [(fix(text), False, False)], pb=pb)
+                h = make_p("h1", [(fix(text), False, False)], pb=pb)
+                if hfont:
+                    set_font(h, hfont)
             elif style.startswith("Heading"):
                 make_p("h2s" if safety else "h2", [(fix(text), False, False)], pb=pb)
             elif style.startswith("List"):
@@ -423,7 +445,7 @@ def reskin(template, draft, out, cfg):
                 in_info = False
                 continue
             hdr = [c.text.strip() for c in st.rows[0].cells]
-            is_gantt = len(hdr) >= 4 and all(re.fullmatch(r"[^\d\s]{0,2}\d{1,2}", h) for h in hdr[1:])
+            is_gantt = len(hdr) >= 4 and all(re.fullmatch(r"[^\d\s]{0,2}\d{1,3}(-\d{1,3})?", h.strip("‪‬")) for h in hdr[1:])
             make_table(st, gantt=is_gantt)
 
     for note in cfg.get("notes", []):

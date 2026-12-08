@@ -442,7 +442,20 @@ class Doc:
             self._pb = False
 
 
-def build(data, tender, annexes, out):
+def _checks(D, p, issues):
+    allowed = set(p.get("scope_terms", []))
+    alltext = "\n".join(D.texts)
+    for w in BANNED:
+        if w in alltext and w not in allowed:
+            issues.append(f"مصطلح خارج النطاق ظهر في النص: «{w}»")
+    tbc = alltext.count("TO BE CONFIRMED")
+    if tbc:
+        issues.append(f"{tbc} موضعاً بعلامة TO BE CONFIRMED (مظللة بالأصفر)")
+    if re.search(r"\[[^\]]+\]", alltext):
+        issues.append("نص بين أقواس مربعة لم يُعبّأ (مثل [الجهة المشرفة])")
+
+
+def build(data, tender, annexes, out, final=False):
     p = data["project"]
     comp = data.get("company", {})
     L = library(p)
@@ -453,7 +466,7 @@ def build(data, tender, annexes, out):
     D = Doc()
 
     # 1 cover
-    if p.get("draft"):
+    if p.get("draft") and not final:
         D.p("مسودة — غير معتمدة للتقديم", bold=True)
     D.h("العرض الفني", 0)
     D.p(p["name"], bold=True)
@@ -617,16 +630,22 @@ def build(data, tender, annexes, out):
     for x in data.get("schedule_extra", []):
         D.p(f(x))
     if months and sch:
-        cols = min(months, 36)
+        # gantt_step groups units into columns (e.g. 90 days in 10-day blocks)
+        step = max(1, int(data.get("gantt_step") or 1))
+        blocks = [(s0, min(s0 + step - 1, months)) for s0 in range(1, months + 1, step)][:36]
         grows = []
         for ri, s in enumerate(sch):
             a, b = s.get("start"), s.get("end")
-            grows.append([s["phase"]] + [""] * cols)
+            grows.append([s["phase"]] + [""] * len(blocks))
             if isinstance(a, int) and isinstance(b, int):
-                for m in range(max(a, 1), min(b, cols) + 1):
-                    shade.add((ri, m))
-        D.h(f"مخطط Gantt (بوحدة {unit_n})", 2)
-        D.table(["المرحلة"] + [str(m) for m in range(1, cols + 1)], grows, shade_cols=shade)
+                for ci, (lo, hi) in enumerate(blocks, 1):
+                    if a <= hi and b >= lo:
+                        shade.add((ri, ci))
+        # LRE…PDF keeps "1-10" from flipping to "10-1" inside right-to-left tables
+        hdr = [str(lo) if lo == hi else f"‪{lo}-{hi}‬" for lo, hi in blocks]
+        label = f"بوحدة {unit_n}" if step == 1 else f"بوحدة {unit_n} — كل عمود {step} {'أيام' if unit == 'اليوم' and step <= 10 else unit_n}"
+        D.h(f"مخطط Gantt ({label})", 2)
+        D.table(["المرحلة"] + hdr, grows, shade_cols=shade)
     D.p("ملاحظات تنفيذية:", bold=True); D.bullets(fl(data.get("schedule_notes", L["schedule_notes"])))
     # 14-15
     D.h("طرق مساندة المشروع"); D.bullets(L["support"])
@@ -680,6 +699,13 @@ def build(data, tender, annexes, out):
         D.p(t, bold=True); D.bullets(items)
     D.page_break()
 
+    if final:
+        # submission copy: ends with the Saudization plan, like Newtech's submitted proposals;
+        # review issues are still returned and printed, not written into the document
+        _checks(D, p, issues)
+        D.d.save(out)
+        return issues
+
     # 23-24 compliance & assumptions
     D.h("مصفوفة الامتثال")
     if tender and tender.get("compliance"):
@@ -712,17 +738,7 @@ def build(data, tender, annexes, out):
                 [[c.get("topic"), c.get("ref"), c.get("requires"), c.get("obligation"), c.get("response"), c.get("risk"), c.get("tag")]
                  for c in tender.get("clauses", [])])
 
-    # checks
-    allowed = set(p.get("scope_terms", []))
-    alltext = "\n".join(D.texts)
-    for w in BANNED:
-        if w in alltext and w not in allowed:
-            issues.append(f"مصطلح خارج النطاق ظهر في النص: «{w}»")
-    tbc = alltext.count("TO BE CONFIRMED")
-    if tbc:
-        issues.append(f"{tbc} موضعاً بعلامة TO BE CONFIRMED (مظللة بالأصفر)")
-    if re.search(r"\[[^\]]+\]", alltext):
-        issues.append("نص بين أقواس مربعة لم يُعبّأ (مثل [الجهة المشرفة])")
+    _checks(D, p, issues)
     if issues:
         D.page_break(); D.h("ملاحظات المراجعة — تُحذف قبل التقديم")
         D.bullets(issues)
@@ -736,6 +752,8 @@ def main():
     ap.add_argument("-o", "--out", default="Technical-Proposal.docx")
     ap.add_argument("--tender", help="tender.json from tender.py (compliance, clarifications, risks)")
     ap.add_argument("--annexes", action="store_true", help="append risk register, conflicts and clause analysis")
+    ap.add_argument("--final", action="store_true",
+                    help="submission copy: no draft mark, ends with the Saudization plan (no compliance matrix, annexes or review-notes page)")
     ap.add_argument("--example", action="store_true")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -746,9 +764,9 @@ def main():
         ap.error("input JSON required (or --example)")
     data = json.load(open(a.input, encoding="utf-8"))
     tender = json.load(open(a.tender, encoding="utf-8")) if a.tender else None
-    issues = build(data, tender, a.annexes, a.out)
+    issues = build(data, tender, a.annexes, a.out, a.final)
     print(f"Wrote {a.out}")
-    print(f"Review notes: {len(issues)}" + (" (listed on the last page)" if issues else ""))
+    print(f"Review notes: {len(issues)}" + ((" (console only — final copy)" if a.final else " (listed on the last page)") if issues else ""))
     for i in issues:
         print("  -", i)
 
