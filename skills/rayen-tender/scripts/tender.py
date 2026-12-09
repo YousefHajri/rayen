@@ -7,7 +7,8 @@ RAYEN tender workbook engine (anas method).
 
 Sheets: Summary (readiness verdict), Documents, Clauses, SWOT, Risks (P x I formulas),
 Schedule (duration check), Compliance, Disqualification, Conflicts, Clarifications,
-Strategy, Audit, Score.
+Strategy, Audit, Score; for FIDIC contracts ("contract": {"form": "FIDIC", ...})
+also FIDIC-TimeBars, FIDIC-PC and FIDIC-ContractData (library in fidic.py).
 
 Rules enforced:
   - compliance status in {Compliant, Partially Compliant, Non-Compliant,
@@ -21,7 +22,11 @@ Exit code 0 always when the file is written; the verdict is printed and stored.
 """
 import argparse
 import json
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fidic  # noqa: E402
 
 STATUSES = ["Compliant", "Partially Compliant", "Non-Compliant", "Clarification Required", "Not Applicable"]
 PRIORITIES = ["Critical", "Methodology", "Time/Resources", "Cost/Risk", "Optional"]
@@ -155,7 +160,15 @@ def analyse(d):
                 warnings.append(f"Known sequential phases = {s} d of {total} d; {total - s} d left for: {', '.join(unknown)}")
         elif not d.get("schedule_sequential"):
             warnings.append("Phases overlap or logic unknown: durations not summed (use rayen-pmo-pmp CPM)")
+    if is_fidic(d):
+        fb, fw = fidic.checks(d["contract"])
+        blockers += fb
+        warnings += fw
     return errors, warnings, blockers, disq
+
+
+def is_fidic(d):
+    return str(d.get("contract", {}).get("form", "")).strip().upper().startswith("FIDIC")
 
 
 def build(d, out):
@@ -303,8 +316,53 @@ def build(d, out):
     ws.append(["الإجمالي — " + basis, f"=SUM(B2:B{n})", f"=SUM(C2:C{n})", "لا درجات مرتفعة دون دليل"])
     ws.cell(n + 1, 1).font = Font(bold=True)
 
+    if is_fidic(d):
+        c = d["contract"]
+        ed, book, _ = fidic.normalise(c)
+        ws = sheet("FIDIC-TimeBars", ["رقم", "الحدث / الإشعار", "البند", "المهلة الافتراضية (يوم)", "مهلة العقد (يوم)",
+                                      "يبدأ احتسابها", "أثر التأخر", "المصدر", "المسؤول عن المتابعة"],
+                   [[r["id"], r["event"], r["clause"], r["gc_days"], r["days"], r["trigger"], r["consequence"],
+                     r["source"], r["owner"]] for r in fidic.time_bar_rows(c)],
+                   [6, 38, 12, 12, 12, 40, 34, 34, 22])
+        for row in ws.iter_rows(min_row=2):
+            if "TIME BAR" in str(row[6].value):
+                row[6].fill = red
+            if isinstance(row[3].value, int) and isinstance(row[4].value, int) and row[4].value < row[3].value:
+                row[4].fill = amber
+        ws.append([])
+        ws.append(["", f"FIDIC {ed} {book} — {fidic.BOOKS.get(book, '')}. الأرقام هي القيم الافتراضية في الشروط العامة؛ "
+                       "الشروط الخاصة وبيانات العقد هي الحاكمة. لا يُنقل نص FIDIC (محفوظ الحقوق)."])
+        ws = sheet("FIDIC-PC", ["البند", "عنوان البند في الشروط العامة", "التعديل في الشروط الخاصة", "أثره علينا",
+                                "مستوى الخطورة", "الاستجابة (قبول/تحفظ/استفسار/تسعير)", "الاستفسار المرتبط"],
+                   [[a.get("clause"), fidic.CLAUSES.get(ed, {}).get(_clause_no(a.get("clause")), ""), a.get("change"),
+                     a.get("effect"), a.get("risk"), a.get("response"), a.get("clarification")]
+                    for a in c.get("particular_conditions", [])]
+                   + [[k, t, "", "", "", "راجع الشروط الخاصة لهذا البند", ""] for k, t in fidic.KEY.get(ed, [])
+                      if not any(str(a.get("clause", "")).startswith(k) for a in c.get("particular_conditions", []))],
+                   [10, 32, 44, 32, 12, 34, 12])
+        for row in ws.iter_rows(min_row=2):
+            v = str(row[4].value or "").upper()
+            if v in ("HIGH", "CRITICAL"):
+                row[4].fill = red
+            elif v == "MEDIUM":
+                row[4].fill = amber
+        cd = c.get("contract_data", {}) or {}
+        ws = sheet("FIDIC-ContractData", ["البند", "الوصف", "القيمة في العقد", "الحالة"],
+                   [[k, label, cd.get(k, ""), "مُدخل" if cd.get(k) not in (None, "") else "غير مُدخل — اقرأه وسعّره"]
+                    for k, label in fidic.CONTRACT_DATA], [20, 50, 40, 26])
+        for row in ws.iter_rows(min_row=2):
+            if str(row[3].value).startswith("غير"):
+                row[3].fill = amber
+
     wb.save(out)
     return verdict, blockers, warnings, disq
+
+
+def _clause_no(clause):
+    try:
+        return int(str(clause).split(".")[0].strip())
+    except ValueError:
+        return None
 
 
 def main():

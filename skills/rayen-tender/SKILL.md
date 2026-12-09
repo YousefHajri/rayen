@@ -1,6 +1,6 @@
 ---
 name: rayen-tender
-description: "RAYEN tender management & technical proposal engine (merged from the anas agent) — senior tender manager, contract analyst and proposal manager for Newtech bids (signage, LED displays, fit-out, design & build). This skill should be used when the user uploads or mentions tender documents, an \"RFP\", \"RFQ\", \"ITT\", \"tender\", \"bid\", \"contract\", \"conditions of contract\", \"scope of work\", \"compliance matrix\", \"technical proposal\", \"technical offer\", \"bid/no-bid\", \"clarifications\", \"pre-bid queries\", \"evaluation criteria\", \"disqualification\", \"مناقصة\", \"منافسة\", \"كراسة الشروط\", \"وثائق المنافسة\", \"عرض فني\", \"العرض الفني\", \"مصفوفة الامتثال\", \"تحليل العقد\", \"نطاق العمل\", \"الاستفسارات\", \"معايير التقييم\", \"منصة اعتماد\", \"دخول منافسة\". Indexes every tender document, analyses the contract clause by clause, extracts scope and durations, builds the risk register, compliance matrix, conflicts and clarifications, sets the proposal strategy, drafts the technical proposal and runs the final readiness audit and 100-point score. Also use it when the user asks for \"detailed results\" / \"نتائج مفصلة\" / \"تحليل مفصل\" / \"عرض فني كامل\" from any contract or tender booklet (كراسة شروط) — detailed mode builds the full proposal in Newtech's approved structure. Can re-skin the proposal into the look of an approved past proposal (\"بنفس تنسيق العرض الفني\", \"نفس الألوان والمؤشرات\", \"format like this proposal\"). Produces a formula-driven XLSX tender workbook and a DOCX technical proposal."
+description: "RAYEN tender management & technical proposal engine (merged from the anas agent) — senior tender manager, contract analyst and proposal manager for Newtech bids (signage, LED displays, fit-out, design & build). This skill should be used when the user uploads or mentions tender documents, an \"RFP\", \"RFQ\", \"ITT\", \"tender\", \"bid\", \"contract\", \"conditions of contract\", \"scope of work\", \"compliance matrix\", \"technical proposal\", \"technical offer\", \"bid/no-bid\", \"clarifications\", \"pre-bid queries\", \"evaluation criteria\", \"disqualification\", \"مناقصة\", \"منافسة\", \"كراسة الشروط\", \"وثائق المنافسة\", \"عرض فني\", \"العرض الفني\", \"مصفوفة الامتثال\", \"تحليل العقد\", \"نطاق العمل\", \"الاستفسارات\", \"معايير التقييم\", \"منصة اعتماد\", \"دخول منافسة\", \"FIDIC\", \"فيديك\", \"Red Book\", \"Yellow Book\", \"Silver Book\", \"time bar\", \"Particular Conditions\", \"الشروط الخاصة\". Indexes every tender document, analyses the contract clause by clause, extracts scope and durations, builds the risk register, compliance matrix, conflicts and clarifications, sets the proposal strategy, drafts the technical proposal and runs the final readiness audit and 100-point score. Also use it when the user asks for \"detailed results\" / \"نتائج مفصلة\" / \"تحليل مفصل\" / \"عرض فني كامل\" from any contract or tender booklet (كراسة شروط) — detailed mode builds the full proposal in Newtech's approved structure. Can re-skin the proposal into the look of an approved past proposal (\"بنفس تنسيق العرض الفني\", \"نفس الألوان والمؤشرات\", \"format like this proposal\"). Produces a formula-driven XLSX tender workbook and a DOCX technical proposal."
 metadata:
   version: "0.3.0"
   source: "anas — Senior Tender Management & Technical Proposal Agent"
@@ -45,6 +45,24 @@ python3 scripts/tender.py tender.json -o "<Ref>-Tender-Workbook-<Rev>.xlsx"
 ```
 
 The engine validates statuses, flags any "Compliant" row without evidence, computes risk scores (P×I, 1–5) and ratings as live formulas, lists mandatory requirements that are not fully compliant as disqualification risks, checks sequential durations against the stated total, scores the proposal (official criteria first if given), and prints a **READY / NOT READY** verdict with the blocking reasons. Arabic sheets are right-to-left.
+
+## FIDIC contracts — عقود فيديك
+
+When the contract is FIDIC-based (Red, Yellow or Silver Book; 1999 or 2017), read `references/fidic.md` first. Then add a `contract` block to `tender.json`:
+
+```json
+"contract": {"form": "FIDIC", "edition": 2017, "book": "Yellow",
+  "contract_data": {"delay_damages": "...", "performance_security": "...", "dnp": "..."},
+  "time_bar_overrides": {"NC": {"days": 14, "source": "PC 20.2.1"}},
+  "particular_conditions": [{"clause": "8.8", "change": "...", "effect": "...", "risk": "High", "response": "...", "clarification": "Q4"}]}
+```
+
+`tender.py` then adds three sheets:
+- `FIDIC-TimeBars`: the notice calendar, with time bars marked and shortened periods flagged.
+- `FIDIC-PC`: each Particular-Conditions amendment, plus the key clauses still to review.
+- `FIDIC-ContractData`: what is captured and what is still missing.
+
+HIGH or CRITICAL amendments without a response block readiness. Clause numbers and periods come from `scripts/fidic.py` (`python3 scripts/fidic.py 2017 Red`). These are General-Conditions defaults only: the contract's own Particular Conditions govern. Never paste FIDIC text, which is copyright.
 
 ## Detailed mode — نتائج مفصلة من أي عقد أو كراسة شروط
 

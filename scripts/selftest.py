@@ -37,6 +37,8 @@ ok &= run("Newtech template set", [S("rayen-newtech-template/scripts/newtech_she
 ok &= run("PMO project workbook", [S("rayen-pmo-pmp/scripts/pmo.py"), S("rayen-pmo-pmp/examples/project-plan.json"), "-o", "pm-workbook.xlsx"])
 ok &= run("PMO portfolio", [S("rayen-pmo-pmp/scripts/pmo.py"), S("rayen-pmo-pmp/examples/project-plan.json"), S("rayen-pmo-pmp/examples/project-plan.json"), "--portfolio", "-o", "pmo-dashboard.xlsx"])
 ok &= run("tender workbook", [S("rayen-tender/scripts/tender.py"), S("rayen-tender/examples/tender.json"), "-o", "tender-workbook.xlsx"])
+ok &= run("tender workbook (FIDIC)", [S("rayen-tender/scripts/tender.py"), S("rayen-tender/examples/tender-fidic.json"), "-o", "tender-fidic.xlsx"])
+ok &= run("FIDIC library", [S("rayen-tender/scripts/fidic.py"), "1999", "Red"])
 ok &= run("technical proposal", [S("rayen-tender/scripts/proposal.py"), S("rayen-tender/examples/proposal.json"), "--tender", S("rayen-tender/examples/tender.json"), "--annexes", "-o", "technical-proposal.docx"])
 ok &= run("proposal re-skin", [S("rayen-tender/scripts/reskin.py"), S("rayen-tender/examples/style-template.docx"), "technical-proposal.docx", "--config", S("rayen-tender/examples/reskin.json"), "-o", "technical-proposal-styled.docx"])
 # approved-illustrations library: a tiny generated manifest, one diagram + one equipment photo
